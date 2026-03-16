@@ -11,6 +11,7 @@ declare global {
 export const CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || '0x356F95593A1dD9d28B6d93Ce2589c99009f51495';
 export const BASE_CHAIN_ID    = 8453;
 export const BASE_RPC         = process.env.NEXT_PUBLIC_RPC_URL || 'https://mainnet.base.org';
+export const WC_PROJECT_ID    = process.env.NEXT_PUBLIC_WC_PROJECT_ID || '088bf1841d4345c4412bc2c5debf9ff9';
 
 export const NEONGRID_ABI = [
   'function mint(address to) external returns (uint256)',
@@ -53,20 +54,21 @@ const WalletContext = createContext<WalletCtx>({
 });
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
-  const [address, setAddress]     = useState<string | null>(null);
-  const [chainId, setChainId]     = useState<number | null>(null);
-  const [provider, setProvider]   = useState<ethers.BrowserProvider | null>(null);
-  const [signer, setSigner]       = useState<ethers.JsonRpcSigner | null>(null);
+  const [address, setAddress]   = useState<string | null>(null);
+  const [chainId, setChainId]   = useState<number | null>(null);
+  const [provider, setProvider] = useState<ethers.BrowserProvider | null>(null);
+  const [signer, setSigner]     = useState<ethers.JsonRpcSigner | null>(null);
 
   const isConnected = !!address;
   const isBase      = chainId === BASE_CHAIN_ID;
 
   const connect = useCallback(async () => {
-    if (typeof window === 'undefined' || !window.ethereum) {
+    const eth = typeof window !== 'undefined' ? window.ethereum : undefined;
+    if (!eth) {
       alert('MetaMask veya uyumlu bir cüzdan yükleyin!');
       return;
     }
-    const prov = new ethers.BrowserProvider(window.ethereum);
+    const prov = new ethers.BrowserProvider(eth);
     await prov.send('eth_requestAccounts', []);
     const sign = await prov.getSigner();
     const net  = await prov.getNetwork();
@@ -82,15 +84,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const switchToBase = useCallback(async () => {
-    if (!window.ethereum) return;
+    const eth = typeof window !== 'undefined' ? window.ethereum : undefined;
+    if (!eth) return;
     try {
-      await window.ethereum.request({
-        method: 'wallet_switchEthereumChain',
-        params: [{ chainId: '0x2105' }],
-      });
+      await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x2105' }] });
     } catch (e: any) {
       if (e.code === 4902) {
-        await window.ethereum.request({
+        await eth.request({
           method: 'wallet_addEthereumChain',
           params: [{
             chainId: '0x2105',
@@ -105,12 +105,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!window.ethereum) return;
-    window.ethereum.on('accountsChanged', (accounts: string[]) => {
+    const eth = typeof window !== 'undefined' ? window.ethereum : undefined;
+    if (!eth) return;
+    eth.on('accountsChanged', (accounts: string[]) => {
       if (accounts.length === 0) disconnect();
       else setAddress(accounts[0]);
     });
-    window.ethereum.on('chainChanged', (chain: string) => {
+    eth.on('chainChanged', (chain: string) => {
       setChainId(parseInt(chain, 16));
     });
   }, [disconnect]);
