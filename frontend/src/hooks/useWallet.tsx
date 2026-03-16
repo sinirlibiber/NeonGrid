@@ -2,6 +2,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { ethers } from 'ethers';
 
+declare global {
+  interface Window {
+    ethereum?: any;
+  }
+}
+
 export const CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || '0x356F95593A1dD9d28B6d93Ce2589c99009f51495';
 export const BASE_CHAIN_ID    = 8453;
 export const BASE_RPC         = process.env.NEXT_PUBLIC_RPC_URL || 'https://mainnet.base.org';
