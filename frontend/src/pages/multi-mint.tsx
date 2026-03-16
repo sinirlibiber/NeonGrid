@@ -11,16 +11,16 @@ interface Stats { minted: number; failed: number; wallets: number; rounds: numbe
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 export default function MultiMint() {
-  const [privKey, setPrivKey]             = useState('');
-  const [ethPerWallet, setEthPerWallet]   = useState(0.0005);
+  const [privKey, setPrivKey]               = useState('');
+  const [ethPerWallet, setEthPerWallet]     = useState(0.0005);
   const [mintsPerWallet, setMintsPerWallet] = useState(20);
   const [parallelWorkers, setParallelWorkers] = useState(5);
-  const [running, setRunning]             = useState(false);
-  const [logs, setLogs]                   = useState<Log[]>([]);
-  const [stats, setStats]                 = useState<Stats>({ minted: 0, failed: 0, wallets: 0, rounds: 0 });
-  const [balance, setBalance]             = useState<number | null>(null);
-  const [phase, setPhase]                 = useState<'idle'|'funding'|'minting'|'done'>('idle');
-  const [round, setRound]                 = useState(0);
+  const [running, setRunning]               = useState(false);
+  const [logs, setLogs]                     = useState<Log[]>([]);
+  const [stats, setStats]                   = useState<Stats>({ minted: 0, failed: 0, wallets: 0, rounds: 0 });
+  const [balance, setBalance]               = useState<number | null>(null);
+  const [phase, setPhase]                   = useState<'idle'|'funding'|'minting'|'done'>('idle');
+  const [round, setRound]                   = useState(0);
   const stopFlag = useRef(false);
   const statsRef = useRef<Stats>({ minted: 0, failed: 0, wallets: 0, rounds: 0 });
   const logRef   = useRef<HTMLDivElement>(null);
@@ -31,9 +31,9 @@ export default function MultiMint() {
     setTimeout(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, 10);
   };
 
-  const GAS_PER_MINT  = 0.000002; // ~$0.002 per mint on Base
-  const costPerWallet = ethPerWallet + GAS_PER_MINT * mintsPerWallet;
-  const estimatedMints = balance ? Math.floor(balance / costPerWallet) * mintsPerWallet : 0;
+  const GAS_PER_MINT    = 0.000002;
+  const costPerWallet   = ethPerWallet + GAS_PER_MINT * mintsPerWallet;
+  const estimatedMints  = balance ? Math.floor(balance / costPerWallet) * mintsPerWallet : 0;
 
   const startMultiMint = async () => {
     if (running || !privKey.trim()) { addLog('ERROR: Private key required', 'err'); return; }
@@ -42,8 +42,8 @@ export default function MultiMint() {
     statsRef.current = { minted: 0, failed: 0, wallets: 0, rounds: 0 };
     setStats({ ...statsRef.current }); setPhase('idle'); setRound(0);
 
-    let masterWallet: ethers.Wallet;
     const provider = new ethers.JsonRpcProvider(BASE_RPC);
+    let masterWallet: ethers.Wallet;
 
     try {
       const key = privKey.startsWith('0x') ? privKey : `0x${privKey}`;
@@ -54,30 +54,30 @@ export default function MultiMint() {
       setRunning(false); return;
     }
 
-    const fundAmount = ethers.parseEther(ethPerWallet.toString());
-    const gasBuffer  = ethers.parseEther((GAS_PER_MINT * mintsPerWallet).toString());
-
+    const fundAmount = ethers.parseEther(ethPerWallet.toFixed(18));
     let roundNum = 0;
 
     while (!stopFlag.current) {
       roundNum++;
       setRound(roundNum);
 
-      const bal = await provider.getBalance(masterWallet.address);
+      const bal    = await provider.getBalance(masterWallet.address);
       const balEth = parseFloat(ethers.formatEther(bal));
       setBalance(balEth);
       addLog(`\n=== ROUND_${roundNum} | BAL: ${balEth.toFixed(6)} ETH ===`, 'info');
 
       if (balEth < costPerWallet) { addLog('BALANCE_DEPLETED — done', 'info'); break; }
 
-      const affordable   = Math.floor(balEth / costPerWallet);
+      const affordable    = Math.floor(balEth / costPerWallet);
       const activeWorkers = Math.min(parallelWorkers, affordable);
       if (activeWorkers === 0) { addLog('BALANCE_DEPLETED', 'info'); break; }
 
-      // Generate sub-wallets
-      const batch = Array.from({ length: activeWorkers }, () => ethers.Wallet.createRandom().connect(provider));
+      // Generate sub-wallets as plain Wallet instances
+      const batch: ethers.Wallet[] = Array.from({ length: activeWorkers }, () => {
+        const w = ethers.Wallet.createRandom();
+        return new ethers.Wallet(w.privateKey, provider);
+      });
 
-      // Fund wallets
       setPhase('funding');
       addLog(`FUNDING ${activeWorkers} wallets...`, 'info');
       let masterNonce = await provider.getTransactionCount(masterWallet.address, 'pending');
@@ -103,11 +103,9 @@ export default function MultiMint() {
 
       if (funded.length === 0) { await sleep(5000); continue; }
 
-      // Wait for funding TXs
       addLog('Waiting 5s for funding confirmation...', 'info');
       await sleep(5000);
 
-      // Parallel mint
       setPhase('minting');
       addLog(`LAUNCHING ${funded.length} parallel workers...`, 'info');
 
@@ -119,7 +117,7 @@ export default function MultiMint() {
         for (let i = 0; i < mintsPerWallet; i++) {
           if (stopFlag.current) break;
           try {
-            const tx = await contract.mint(wallet.address, { nonce: nonce + i, gasLimit: 150000 });
+            const tx = await (contract.mint as any)(wallet.address, { nonce: nonce + i, gasLimit: 150000 });
             ok++; statsRef.current.minted++;
             addLog(`[W${idx+1}] TX_${i+1} OK · ${tx.hash.slice(0,14)}...`, 'ok');
           } catch (e: any) {
@@ -176,13 +174,13 @@ export default function MultiMint() {
           <div className="card-flat p-4 mb-4">
             <div className="grid grid-cols-3 gap-3">
               {[
-                { label: 'ETH_PER_WALLET', val: ethPerWallet, set: setEthPerWallet, step: 0.0001, min: 0.0001 },
-                { label: 'MINTS_PER_WALLET', val: mintsPerWallet, set: (v: any) => setMintsPerWallet(parseInt(v)), step: 1, min: 1 },
-                { label: 'PARALLEL_WORKERS', val: parallelWorkers, set: (v: any) => setParallelWorkers(parseInt(v)), step: 1, min: 1 },
+                { label: 'ETH_PER_WALLET',   val: ethPerWallet,     set: (v: string) => setEthPerWallet(parseFloat(v)),    step: '0.0001', min: '0.0001' },
+                { label: 'MINTS_PER_WALLET', val: mintsPerWallet,   set: (v: string) => setMintsPerWallet(parseInt(v)),    step: '1',      min: '1' },
+                { label: 'PARALLEL_WORKERS', val: parallelWorkers,  set: (v: string) => setParallelWorkers(parseInt(v)),   step: '1',      min: '1' },
               ].map(({ label, val, set, step, min }) => (
                 <div key={label}>
                   <label className="block font-mono text-xs text-ng-muted tracking-wider mb-2">{label}</label>
-                  <input type="number" value={val} onChange={e => set(parseFloat(e.target.value))}
+                  <input type="number" value={val} onChange={e => set(e.target.value)}
                     step={step} min={min} disabled={running}
                     className="w-full bg-ng-bg border px-3 py-2 font-mono text-xs text-ng focus:outline-none focus:border-ng-green disabled:opacity-40"
                     style={{ borderColor: 'var(--border)' }} />
@@ -197,10 +195,10 @@ export default function MultiMint() {
 
           <div className="grid grid-cols-4 gap-2 mb-3">
             {[
-              { label: 'MINTED', val: stats.minted, color: 'text-green-400', icon: <CheckCircle2 size={11}/> },
-              { label: 'FAILED', val: stats.failed, color: 'text-ng-red',    icon: <XCircle size={11}/> },
-              { label: 'WALLETS', val: stats.wallets, color: 'text-ng-green', icon: <Wallet size={11}/> },
-              { label: 'ROUNDS',  val: round,          color: 'text-ng-red',  icon: <Zap size={11}/> },
+              { label: 'MINTED',  val: stats.minted,  color: 'text-green-400', icon: <CheckCircle2 size={11}/> },
+              { label: 'FAILED',  val: stats.failed,  color: 'text-ng-red',    icon: <XCircle size={11}/> },
+              { label: 'WALLETS', val: stats.wallets, color: 'text-ng-green',  icon: <Wallet size={11}/> },
+              { label: 'ROUNDS',  val: round,         color: 'text-ng-red',    icon: <Zap size={11}/> },
             ].map(({ label, val, color, icon }) => (
               <div key={label} className="card-flat p-3">
                 <div className={`flex items-center gap-1 ${color} mb-1`}>{icon}<span className="font-mono text-xs text-ng-muted">{label}</span></div>
@@ -224,7 +222,7 @@ export default function MultiMint() {
                style={{ borderColor: 'var(--border)', fontFamily: "'DM Mono', monospace" }}>
             <div className="text-ng-muted mb-1">NeonGrid Multi-Wallet Mint v1.0 // Base Network</div>
             <div className="text-ng-muted mb-2 border-b pb-2" style={{ borderColor: 'var(--border)' }}>
-              {'>'} {parallelWorkers} workers × {mintsPerWallet} mints = {parallelWorkers * mintsPerWallet} tx/round
+              {'>'} {parallelWorkers} workers x {mintsPerWallet} mints = {parallelWorkers * mintsPerWallet} tx/round
             </div>
             {logs.length === 0 && <div className="text-ng-muted">{'>'} Awaiting start...</div>}
             {logs.map((l, i) => (
@@ -232,7 +230,7 @@ export default function MultiMint() {
                 <span className="text-ng-muted/40">[{l.time}]</span> {l.msg}
               </div>
             ))}
-            {running && <div className="text-ng-green animate-pulse mt-1">▋</div>}
+            {running && <div className="text-ng-green animate-pulse mt-1">&#9607;</div>}
           </div>
 
           {!running ? (
