@@ -25,8 +25,8 @@ export default function Explore() {
       return true;
     })
     .sort((a, b) => {
-      if (sort === 'PRICE: LOW TO HIGH') return Number(a.price || 0n) - Number(b.price || 0n);
-      if (sort === 'PRICE: HIGH TO LOW') return Number(b.price || 0n) - Number(a.price || 0n);
+      if (sort === 'PRICE: LOW TO HIGH') return Number(a.price || BigInt(0)) - Number(b.price || BigInt(0));
+      if (sort === 'PRICE: HIGH TO LOW') return Number(b.price || BigInt(0)) - Number(a.price || BigInt(0));
       if (sort === 'TOKEN ID')            return a.tokenId - b.tokenId;
       return b.tokenId - a.tokenId;
     });
