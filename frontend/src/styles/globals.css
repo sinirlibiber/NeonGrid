@@ -1,0 +1,227 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Barlow:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg:       #020507;
+  --surface:  #060d10;
+  --surface2: #0a1520;
+  --border:   #0f2535;
+  --accent:   #00ff88;
+  --accent2:  #ff3366;
+  --accent3:  #0099ff;
+  --text:     #d0e8f0;
+  --muted:    #3a5a6a;
+  --dim:      #1a3040;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--accent); box-shadow: 0 0 4px var(--accent); }
+
+/* Scanlines */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(0, 255, 136, 0.008) 3px,
+    rgba(0, 255, 136, 0.008) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Grid bg */
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+/* Typography */
+.font-display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.05em; }
+.font-mono    { font-family: 'DM Mono', monospace; }
+
+/* Gradient text */
+.gradient-text {
+  background: linear-gradient(90deg, #00ff88 0%, #0099ff 50%, #ff3366 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.gradient-text-green {
+  background: linear-gradient(90deg, #00ff88, #00cc66);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Glows */
+.glow-green { box-shadow: 0 0 20px rgba(0,255,136,0.35), 0 0 60px rgba(0,255,136,0.1); }
+.glow-red   { box-shadow: 0 0 20px rgba(255,51,102,0.35), 0 0 60px rgba(255,51,102,0.1); }
+.glow-blue  { box-shadow: 0 0 20px rgba(0,153,255,0.35), 0 0 60px rgba(0,153,255,0.1); }
+
+.text-glow-green { text-shadow: 0 0 15px rgba(0,255,136,0.7), 0 0 40px rgba(0,255,136,0.3); }
+.text-glow-red   { text-shadow: 0 0 15px rgba(255,51,102,0.7); }
+
+/* Buttons */
+.btn-primary {
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.15em;
+  transition: all 0.15s;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: translateY(100%);
+  transition: transform 0.15s;
+}
+.btn-primary:hover { color: #000; box-shadow: 0 0 25px rgba(0,255,136,0.5); }
+.btn-primary:hover::after { transform: translateY(0); }
+.btn-primary > * { position: relative; z-index: 1; }
+.btn-primary span { position: relative; z-index: 1; }
+
+.btn-red {
+  background: transparent;
+  border: 1px solid var(--accent2);
+  color: var(--accent2);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.15em;
+  transition: all 0.15s;
+  cursor: pointer;
+}
+.btn-red:hover {
+  background: rgba(255,51,102,0.15);
+  box-shadow: 0 0 20px rgba(255,51,102,0.4);
+}
+
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  transition: all 0.15s;
+  cursor: pointer;
+}
+.btn-outline:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(0,255,136,0.05);
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  position: relative;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.card:hover::before { opacity: 1; }
+
+.card-flat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+/* NFT Card */
+.nft-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transition: all 0.25s;
+  cursor: pointer;
+}
+.nft-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-4px);
+  box-shadow: 0 0 20px rgba(0,255,136,0.15), 0 16px 40px rgba(0,0,0,0.7);
+}
+
+/* Tags */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.tag-green  { background: rgba(0,255,136,0.1); color: var(--accent); border: 1px solid rgba(0,255,136,0.3); }
+.tag-red    { background: rgba(255,51,102,0.1); color: var(--accent2); border: 1px solid rgba(255,51,102,0.3); }
+.tag-blue   { background: rgba(0,153,255,0.1); color: var(--accent3); border: 1px solid rgba(0,153,255,0.3); }
+.tag-dim    { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--border); }
+
+/* Shimmer */
+.shimmer {
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+/* Pulse green */
+@keyframes pulse-green {
+  0%, 100% { box-shadow: 0 0 5px rgba(0,255,136,0.4); }
+  50%       { box-shadow: 0 0 20px rgba(0,255,136,0.8), 0 0 40px rgba(0,255,136,0.3); }
+}
+.pulse-green { animation: pulse-green 2s ease-in-out infinite; }
+
+/* Flicker */
+@keyframes flicker {
+  0%, 95%, 100% { opacity: 1; }
+  96% { opacity: 0.7; }
+  97% { opacity: 1; }
+  98% { opacity: 0.5; }
+  99% { opacity: 1; }
+}
+.flicker { animation: flicker 5s infinite; }
+
+/* Tailwind aliases */
+.bg-ng-bg       { background-color: var(--bg); }
+.bg-ng-surface  { background-color: var(--surface); }
+.border-ng      { border-color: var(--border); }
+.text-ng        { color: var(--text); }
+.text-ng-muted  { color: var(--muted); }
+.text-ng-green  { color: var(--accent); }
+.text-ng-red    { color: var(--accent2); }
+.text-ng-blue   { color: var(--accent3); }
